@@ -8,6 +8,11 @@ from algorithms.needleman import (
     validar_secuencias
 )
 
+from algorithms.debruijn import (
+    construir_grafo,
+    preguntas
+)
+
 
 st.set_page_config(
 
@@ -314,3 +319,227 @@ cómo se llena la matriz.
     st.caption(
         "BioSim Studio • Simulador educativo del algoritmo Needleman-Wunsch"
     )
+    # ==========================================================
+# SIMULADOR 2
+# ENSAMBLE MEDIANTE GRAFOS DE DE BRUIJN
+# ==========================================================
+
+st.markdown("---")
+st.title("🧩 Simulador 2: Ensamble mediante Grafos de De Bruijn")
+
+st.write("""
+Este simulador permite comprender cómo funciona el algoritmo de
+ensamblaje de fragmentos utilizando grafos de De Bruijn.
+
+El proceso consiste en:
+
+1. Introducir una secuencia de ADN.
+2. Generar automáticamente los k-mers.
+3. Construir el grafo.
+4. Visualizar los nodos.
+5. Visualizar las conexiones.
+6. Reconstruir la secuencia original.
+""")
+
+secuencia = st.text_input(
+    "Secuencia de ADN",
+    value="ATGCGAT"
+)
+
+k = st.slider(
+    "Tamaño del k-mer",
+    min_value=2,
+    max_value=6,
+    value=3
+)
+
+if st.button("Construir Grafo"):
+
+    resultado = construir_grafo(
+        secuencia,
+        k
+    )
+
+    if resultado is None:
+
+        st.error(
+            "La secuencia solo puede contener A, T, C y G."
+        )
+
+    else:
+
+        st.header("Paso 1. Fragmentación en k-mers")
+
+        st.dataframe(
+            resultado["kmers"],
+            use_container_width=True
+        )
+
+        st.success(
+            f"Se generaron {len(resultado['kmers'])} k-mers."
+        )
+
+        st.markdown("---")
+
+        st.header("Paso 2. Nodos del grafo")
+
+        st.dataframe(
+            resultado["nodes"],
+            use_container_width=True
+        )
+
+        st.info(
+            f"Total de nodos: {len(resultado['nodes'])}"
+        )
+
+        st.markdown("---")
+
+        st.header("Paso 3. Aristas")
+
+        st.dataframe(
+            resultado["edges"],
+            use_container_width=True
+        )
+
+        st.info(
+            f"Total de conexiones: {len(resultado['edges'])}"
+        )
+
+        st.markdown("---")
+        st.header("Paso 4. Representación del grafo")
+
+        st.write(
+            """
+Cada nodo representa un prefijo o un sufijo de longitud k−1.
+Las flechas indican cómo se conectan los fragmentos.
+"""
+        )
+
+        for conexion in resultado["graph"]:
+
+            st.code(conexion)
+
+        st.markdown("---")
+
+        st.header("Paso 5. Reconstrucción de la secuencia")
+
+        st.success(
+            f"Secuencia reconstruida: {resultado['sequence']}"
+        )
+
+        st.markdown("---")
+
+        st.header("Paso 6. Construcción paso a paso")
+
+        paso = st.slider(
+            "Seleccione un paso del ensamblaje",
+            1,
+            len(resultado["steps"]),
+            1,
+            key="debruijn_slider"
+        )
+
+        info = resultado["steps"][paso - 1]
+
+        st.write(f"**Paso:** {info['Paso']}")
+        st.write(f"**K-mer:** {info['K-mer']}")
+        st.write(f"**Nodo origen:** {info['Origen']}")
+        st.write(f"**Nodo destino:** {info['Destino']}")
+
+        st.info(
+            resultado["explicaciones"][paso - 1]["mensaje"]
+        )
+
+        st.markdown("---")
+
+        st.header("💡 Ayuda guiada")
+
+        st.info("""
+1. El programa divide la secuencia en pequeños fragmentos llamados k-mers.
+
+2. Cada k-mer genera dos nodos:
+   • Prefijo
+   • Sufijo
+
+3. Se crea una conexión entre ambos nodos.
+
+4. Todas las conexiones forman el grafo de De Bruijn.
+
+5. Finalmente, el recorrido del grafo permite reconstruir la secuencia original.
+""")
+
+        st.markdown("---")
+
+        st.header("📝 Autoevaluación")
+
+        preguntas_test = preguntas()
+
+        for indice, pregunta in enumerate(preguntas_test):
+
+            st.write(f"### Pregunta {indice+1}")
+
+            respuesta = st.radio(
+
+                pregunta["pregunta"],
+
+                pregunta["opciones"],
+
+                key=f"pregunta_{indice}"
+
+            )
+
+            if st.button(
+
+                f"Verificar {indice+1}",
+
+                key=f"boton_{indice}"
+
+            ):
+
+                if respuesta == pregunta["opciones"][pregunta["correcta"]]:
+
+                    st.success("✅ Respuesta correcta")
+
+                else:
+
+                    st.error("❌ Respuesta incorrecta")
+
+        st.markdown("---")
+
+        st.header("📘 Investigación del algoritmo")
+
+        st.write("""
+Los grafos de De Bruijn son una de las técnicas más utilizadas para el ensamblaje
+de genomas a partir de lecturas cortas obtenidas por secuenciación masiva.
+
+Cada lectura se divide en fragmentos de longitud k (k-mers). Los prefijos y
+sufijos de estos fragmentos forman los nodos del grafo, mientras que los
+k-mers representan las conexiones entre ellos.
+
+Posteriormente, un recorrido apropiado del grafo permite reconstruir la
+secuencia original con alta eficiencia.
+""")
+
+        st.markdown("---")
+
+        st.header("📚 Explicación del proceso de ensamblaje")
+
+        st.write("""
+1. Se recibe una secuencia de ADN.
+
+2. Se generan automáticamente todos los k-mers.
+
+3. Cada k-mer produce un nodo origen y un nodo destino.
+
+4. Se construyen todas las conexiones.
+
+5. El conjunto de conexiones forma el grafo de De Bruijn.
+
+6. El recorrido del grafo reconstruye la secuencia inicial.
+""")
+
+        st.markdown("---")
+
+        st.caption(
+            "BioSim Studio • Simulador educativo de Grafos de De Bruijn"
+        )
